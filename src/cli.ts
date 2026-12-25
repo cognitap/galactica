@@ -8,7 +8,7 @@ import { parseInput, usage } from './cli-input.ts'
 import { committedMapNote, readCommittedMap } from './committed-map.ts'
 import { commandTable, type Repository } from './commands.ts'
 import { ConfigError, loadConfig } from './config.ts'
-import { SCHEMA_VERSION, type Failure, type Output } from './contract.ts'
+import { usageFailure, type Failure, type Output } from './contract.ts'
 import { graphOf } from './graph.ts'
 import { analyze } from './model-cache.ts'
 import { render } from './render.ts'
@@ -47,12 +47,6 @@ async function analyzed(
     throw error
   }
 }
-
-const usageFailure = (command: Failure['command'], message: string): Failure => ({
-  schemaVersion: SCHEMA_VERSION,
-  command,
-  error: { code: 'usage', message }
-})
 
 const failure = (message: string): Result => ({
   code: 1,

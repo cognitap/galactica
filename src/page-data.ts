@@ -15,6 +15,7 @@ import {
   type RepoPath,
   type SymbolFacts
 } from './model.ts'
+import { importersOf } from './overview.ts'
 import { orderRows } from './row-order.ts'
 import { isSourceOrConfig } from './source-file.ts'
 import type { PageSource } from './source-links.ts'
@@ -220,12 +221,9 @@ function indexOf<T>(values: readonly T[]): ReadonlyMap<T, number> {
 function importCounts(graph: Graph, path: RepoPath) {
   const { facts } = graph.modules.get(path)!
   const targets = facts.edges.flatMap(edge => (edge.to.kind === 'module' ? [edge.to.path] : []))
-  const importers = graph.incoming
-    .get(path)!
-    .filter(({ from, through }) => !through && isSourceOrConfig(graph.modules.get(from)!.kind))
   return {
     imports: new Set(targets).size,
-    importers: new Set(importers.map(({ from }) => from)).size
+    importers: importersOf(graph, path)
   }
 }
 

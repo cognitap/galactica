@@ -8,16 +8,7 @@ import { analyzeRepository } from '../src/analysis.ts'
 import { loadConfig } from '../src/config.ts'
 import { plainInputs, type Inputs } from '../src/inputs.ts'
 import { fixtureCases, fixtureRepo } from './fixtures.ts'
-import {
-  committedCopy,
-  copy,
-  deepestFolder,
-  differences,
-  outputsOf,
-  places,
-  rootFlag,
-  type Conditions
-} from './determinism.ts'
+import { committedCopy, conditionsOf, copy, differences, outputsOf } from './determinism.ts'
 
 const scratch = mkdtempSync(join(tmpdir(), 'galactica-determinism-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
@@ -52,30 +43,12 @@ describe('mapping a fixture twice', { concurrency: true }, () => {
       mkdirSync(b, { recursive: true })
       const commit = committedCopy(fixtureRepo(name), a, 'sorted')
       assert.equal(committedCopy(fixtureRepo(name), b, 'reversed'), commit)
-      const sub = deepestFolder(a)
-      const base: Conditions = {
-        label: 'cold, from the root',
-        cwd: a,
-        flags: [],
-        home: join(here, 'home-a'),
-        place: places.plain
-      }
-      const runs: Conditions[] = [
-        {
-          ...base,
-          label: 'warm, from the deepest folder',
-          cwd: sub,
-          flags: rootFlag(sub, a),
-          place: places.far
-        },
-        {
-          label: 'a copy at another path, written in reverse, no cache, from outside it',
-          cwd: here,
-          flags: ['--root', b, '--no-cache'],
-          home: join(here, 'home-b'),
-          place: places.other
-        }
-      ]
+      const { base, runs } = conditionsOf(
+        here,
+        a,
+        b,
+        'a copy at another path, written in reverse, no cache, from outside it'
+      )
       const expected = await outputsOf(base, here, subjects)
       assert.match(expected.html!, /^0\n\n<!doctype html>/)
       assert.match(expected.html!, new RegExp(`/blob/${commit}/`))

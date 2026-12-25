@@ -24,6 +24,21 @@ export function git(root: string, ...args: string[]): void {
   execFileSync('git', args, { cwd: root, env: gitEnvironment(), stdio: 'ignore' })
 }
 
+export const commit = (root: string) =>
+  git(
+    root,
+    '-c',
+    'user.name=t',
+    '-c',
+    'user.email=t@example.com',
+    '-c',
+    'commit.gpgsign=false',
+    'commit',
+    '--quiet',
+    '-m',
+    'm'
+  )
+
 export function gitRepository(t: TestContext, files: Files): string {
   const root = repository(t, files)
   git(root, 'init', '--quiet')

@@ -1,15 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { resolveBarrels } from '../src/barrels.ts'
-import type { Edge, Model, RepoPath, SymbolFacts, Target } from '../src/model.ts'
-
-const defines = (name: string, isDefault = false): SymbolFacts => ({
-  name,
-  kind: 'const',
-  line: 1,
-  default: isDefault,
-  signature: `const ${name}`
-})
+import type { Edge, RepoPath, Target } from '../src/model.ts'
+import { defines, modelOf, type Spec } from './models.ts'
 
 const targetOf = (to: string | Target): Target =>
   typeof to === 'string' ? { kind: 'module', path: to as RepoPath } : to
@@ -35,22 +28,8 @@ const reexports = (
   renames?: Readonly<Record<string, string>>
 ): Edge => imports(to, names, { form: 'reexport', ...(renames ? { renames } : {}) })
 
-interface Spec {
-  readonly symbols?: readonly SymbolFacts[]
-  readonly edges?: readonly Edge[]
-}
-
-function modulesOf(specs: Readonly<Record<string, Spec>>): Model['modules'] {
-  return Object.fromEntries(
-    Object.entries(specs).map(([path, { symbols = [], edges = [] }]) => [
-      path,
-      { path: path as RepoPath, hash: 'h', symbols, edges }
-    ])
-  )
-}
-
 const resolved = (specs: Readonly<Record<string, Spec>>, path = 'main.ts') =>
-  resolveBarrels(modulesOf(specs))[path as RepoPath]!.edges
+  resolveBarrels(modelOf(specs).modules)[path as RepoPath]!.edges
 
 const summary = (edges: readonly Edge[]) =>
   edges.map(({ to, names, via }) => ({ to: to.kind === 'module' ? to.path : to, names, via }))
@@ -94,7 +73,7 @@ test('a default export re-exported under a name resolves to the default', () => 
   const specs = {
     'main.ts': { edges: [imports('index.ts', ['Button'])] },
     'index.ts': { edges: [reexports('Button.tsx', ['default'], { Button: 'default' })] },
-    'Button.tsx': { symbols: [defines('Button', true)] }
+    'Button.tsx': { symbols: [defines('Button', 1, { default: true })] }
   }
   assert.deepEqual(summary(resolved(specs)), [
     { to: 'Button.tsx', names: ['default'], via: ['index.ts'] }
@@ -105,7 +84,7 @@ test('export * passes on every name but the default, trying its targets in edge 
   const specs = {
     'main.ts': { edges: [imports('index.ts', ['a', 'default', 'shared'])] },
     'index.ts': { edges: [reexports('a.ts', ['*']), reexports('b.ts', ['*'])] },
-    'a.ts': { symbols: [defines('a'), defines('shared'), defines('A', true)] },
+    'a.ts': { symbols: [defines('a'), defines('shared'), defines('A', 1, { default: true })] },
     'b.ts': { symbols: [defines('shared')] }
   }
   assert.deepEqual(summary(resolved(specs)), [

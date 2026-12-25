@@ -1,20 +1,11 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import {
-  mkdirSync,
-  mkdtempSync,
-  renameSync,
-  rmSync,
-  symlinkSync,
-  utimesSync,
-  writeFileSync
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, renameSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { emptyConfig } from '../src/model.ts'
 import { analyze } from '../src/model-cache.ts'
-import { git, gitRepository } from './temp-repository.ts'
+import { git, gitRepository, repository } from './temp-repository.ts'
 
 const analysis = new URL('../src/analysis.ts', import.meta.url).pathname
 const model = new URL('../src/model.ts', import.meta.url).pathname
@@ -70,9 +61,7 @@ test('a module linked to /dev/zero is skipped with a warning, and the analysis e
 })
 
 test('a module linked to a file outside the repository is skipped, and none of it is read', t => {
-  const outside = mkdtempSync(join(tmpdir(), 'galactica-outside-'))
-  t.after(() => rmSync(outside, { recursive: true, force: true }))
-  writeFileSync(join(outside, 'secret.ts'), "export const API_KEY = 'secret'")
+  const outside = repository(t, { 'secret.ts': "export const API_KEY = 'secret'" })
   const root = linkedRepository(t, 'src/leak.ts', join(outside, 'secret.ts'))
   assert.deepEqual(analyzed(root), {
     modules: ['src/a.ts'],
@@ -82,8 +71,7 @@ test('a module linked to a file outside the repository is skipped, and none of i
 })
 
 test('a module under a folder linked outside the repository is skipped', t => {
-  const outside = mkdtempSync(join(tmpdir(), 'galactica-outside-'))
-  t.after(() => rmSync(outside, { recursive: true, force: true }))
+  const outside = repository(t, {})
   const root = gitRepository(t, {
     'package.json': { name: 'app' },
     'src/a.ts': 'export const a = 1',

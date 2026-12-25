@@ -11,17 +11,7 @@ import {
   type RepoPath
 } from '../src/model.ts'
 import { kindOf } from '../src/source-file.ts'
-
-const edge = (to: string, fields: Partial<Edge> = {}): Edge => ({
-  to: { kind: 'module', path: to as RepoPath },
-  line: 1,
-  form: 'import',
-  names: ['x'],
-  typeOnly: false,
-  dynamic: false,
-  via: [],
-  ...fields
-})
+import { edge } from './models.ts'
 
 interface Spec {
   readonly area: string

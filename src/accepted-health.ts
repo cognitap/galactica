@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { SCHEMA_VERSION, type Failure, type Health } from './contract.ts'
+import { usageFailure, type Failure, type Health } from './contract.ts'
 import { health } from './health.ts'
 import { isRecord, isString } from './json.ts'
 import { compare, type Graph } from './model.ts'
@@ -238,12 +238,6 @@ export function acceptFindings(found: Health, file: AcceptedFile): Health {
   }
 }
 
-const usage = (message: string): Failure => ({
-  schemaVersion: SCHEMA_VERSION,
-  command: 'health',
-  error: { code: 'usage', message }
-})
-
 /** `health`, with accepted findings left out when the repository recorded them. */
 export function healthReport(
   graph: Graph,
@@ -252,7 +246,7 @@ export function healthReport(
 ): Health | Failure {
   const found = health(graph, areaModules)
   if (read === undefined || read.status === 'absent') return found
-  if (read.status === 'unreadable') return usage(read.message)
+  if (read.status === 'unreadable') return usageFailure('health', read.message)
   return acceptFindings(found, read.file)
 }
 

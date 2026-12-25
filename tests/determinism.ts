@@ -13,13 +13,13 @@ import { gitEnvironment } from '../src/repository-files.ts'
 const child = new URL('determinism-outputs.ts', import.meta.url).pathname
 
 /** The locale and time zone of a run, which must not reach the output. */
-export const places = {
+const places = {
   plain: { LANG: 'C', TZ: 'UTC' },
   far: { LANG: 'tr_TR.UTF-8', LC_ALL: 'tr_TR.UTF-8', TZ: 'Pacific/Kiritimati' },
   other: { LANG: 'de_DE.UTF-8', LC_ALL: 'ja_JP.UTF-8', TZ: 'America/St_Johns' }
 } as const
 
-export interface Conditions {
+interface Conditions {
   readonly label: string
   /** Where the command runs. */
   readonly cwd: string
@@ -132,11 +132,43 @@ export function committedCopy(source: string, target: string, order: Order) {
 }
 
 /** The deepest folder that holds a file, so a run from it sits as far from the root as it can. */
-export function deepestFolder(root: string): string {
+function deepestFolder(root: string): string {
   const folders = filesOf(root).map(path => path.split('/').slice(0, -1).join('/'))
   const deepest = folders.reduce((a, b) => (b.split('/').length > a.split('/').length ? b : a), '')
   return join(root, deepest)
 }
 
 /** `--root` as a run from `cwd` would write it, relative where it can be. */
-export const rootFlag = (cwd: string, root: string) => ['--root', relative(cwd, root) || '.']
+const rootFlag = (cwd: string, root: string) => ['--root', relative(cwd, root) || '.']
+
+/**
+ * A cold run from the root of `a`, and the runs that must match it: warm from
+ * its deepest folder, and `other`, with no cache on the copy `b` from outside it.
+ */
+export function conditionsOf(here: string, a: string, b: string, other: string) {
+  const sub = deepestFolder(a)
+  const base: Conditions = {
+    label: 'cold, from the root',
+    cwd: a,
+    flags: [],
+    home: join(here, 'home-a'),
+    place: places.plain
+  }
+  const runs: Conditions[] = [
+    {
+      ...base,
+      label: 'warm, from the deepest folder',
+      cwd: sub,
+      flags: rootFlag(sub, a),
+      place: places.far
+    },
+    {
+      label: other,
+      cwd: here,
+      flags: ['--root', b, '--no-cache'],
+      home: join(here, 'home-b'),
+      place: places.other
+    }
+  ]
+  return { base, runs }
+}

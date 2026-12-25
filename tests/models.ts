@@ -38,6 +38,14 @@ export const defines = (
   ...fields
 })
 
+export const component = (name: string) => ({
+  name,
+  kind: 'component',
+  line: 1,
+  default: true,
+  signature: `component ${name}`
+})
+
 export type Spec = Partial<Pick<ModuleFacts, 'symbols' | 'edges'>>
 
 /** A model of `specs`, in one root package named acme unless `packages` names others. */

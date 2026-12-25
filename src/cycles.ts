@@ -5,7 +5,7 @@
  */
 
 import { SCHEMA_VERSION, type Cycle, type CycleImport, type Cycles } from './contract.ts'
-import { compare, type Edge, type Graph, type RepoPath } from './model.ts'
+import { compare, compareEdges, type Edge, type Graph, type RepoPath } from './model.ts'
 import { dependencies, type Nodes } from './layers.ts'
 import { importersOf } from './overview.ts'
 import { isSourceOrConfig } from './source-file.ts'
@@ -141,6 +141,7 @@ function cycleOf(graph: Graph, members: readonly RepoPath[]): Cycle {
   const order = dependencyOrder(graph, members, links)
   const position = new Map(order.map((path, index) => [path, index]))
   const imports = links
+    .toSorted((a, b) => compare(a.from, b.from) || compareEdges(a.edge, b.edge))
     .map(({ from, to, edge }): CycleImport => ({
       from,
       to,
@@ -150,13 +151,6 @@ function cycleOf(graph: Graph, members: readonly RepoPath[]): Cycle {
       use: edge.loadTime === undefined ? 'later' : 'load-time',
       break: position.get(from)! > position.get(to)!
     }))
-    .sort(
-      (a, b) =>
-        compare(a.from, b.from) ||
-        a.line - b.line ||
-        compare(a.to, b.to) ||
-        compare(a.via.join('\0'), b.via.join('\0'))
-    )
   return {
     modules: order,
     loadTime: imports.some(({ use }) => use === 'load-time'),

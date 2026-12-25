@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { missingFile, readRepositoryFile, UnsafeReadError } from './safe-read.ts'
 import { join } from 'node:path'
 import { moduleKinds, type ModuleKind } from './contract.ts'
+import { isRecord } from './json.ts'
 import { emptyConfig, parseRepoPath, type AreaPath, type Config } from './model.ts'
 import { templateProblem } from './source-links.ts'
 
@@ -26,16 +27,12 @@ const choices = (names: readonly string[]) => `${names.slice(0, -1).join(', ')} 
 const typeOf = (value: unknown) =>
   value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value
 
-function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeOf(value) === 'object'
-}
-
 function expect(key: string | undefined, expected: string, value: unknown): never {
   throw new ConfigError(key, `expected ${expected}, got ${typeOf(value)}`)
 }
 
 function objectAt(key: string, value: unknown): Readonly<Record<string, unknown>> {
-  return isObject(value) ? value : expect(key, 'an object', value)
+  return isRecord(value) ? value : expect(key, 'an object', value)
 }
 
 function stringAt(key: string, value: unknown): string {
@@ -117,7 +114,7 @@ function healthAt(value: unknown): NonNullable<Config['health']> {
 }
 
 function parseConfig(raw: unknown): Config {
-  if (!isObject(raw)) expect(undefined, 'an object', raw)
+  if (!isRecord(raw)) expect(undefined, 'an object', raw)
   const unknown = Object.keys(raw).find(key => !(keys as readonly string[]).includes(key))
   if (unknown !== undefined) {
     throw new ConfigError(unknown, `unknown key; expected ${choices(keys)}`)

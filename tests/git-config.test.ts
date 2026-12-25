@@ -11,10 +11,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { cacheDirectory } from '../src/cache.ts'
 import { cliRunner } from './cli.ts'
-import { git, gitRepository, repository } from './temp-repository.ts'
-
-const commit = (root: string) =>
-  git(root, '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '--quiet', '-m', 'm')
+import { commit, git, gitRepository, repository } from './temp-repository.ts'
 
 test("a repository's git config and hooks never run a program", t => {
   const markers = repository(t, {})

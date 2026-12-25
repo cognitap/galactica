@@ -32,7 +32,7 @@ export function failure(command: Command, { error }: Miss): Failure {
   return { schemaVersion: SCHEMA_VERSION, command, error }
 }
 
-function moduleRef(graph: Graph, path: RepoPath): ModuleRef {
+export function moduleRef(graph: Graph, path: RepoPath): ModuleRef {
   const node = graph.modules.get(path)!
   return { path, package: node.package, area: node.area, kind: node.kind }
 }

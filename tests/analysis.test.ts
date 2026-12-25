@@ -9,7 +9,7 @@ import {
   utimesSync,
   writeFileSync
 } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { analyzeRepository } from '../src/analysis.ts'
 import { currentStamp, readCache } from '../src/cache.ts'
@@ -18,7 +18,7 @@ import { graphOf } from '../src/graph.ts'
 import { emptyConfig, type RepoPath } from '../src/model.ts'
 import { validConfigs } from './config-examples.ts'
 import { fixtureCases, fixtureRepo } from './fixtures.ts'
-import { repository, type Files } from './temp-repository.ts'
+import { filesUnder, repository, type Files } from './temp-repository.ts'
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
 
@@ -363,13 +363,6 @@ test('a cache folder that cannot be written does not fail the run', t => {
   assert.deepEqual(readdirSync(cache), [])
   assert.deepEqual(run().summary.modules, counts(0, 0, 5))
 })
-
-function filesUnder(root: string): readonly string[] {
-  return readdirSync(root, { recursive: true, withFileTypes: true })
-    .filter(entry => entry.isFile())
-    .map(entry => relative(root, join(entry.parentPath, entry.name)))
-    .sort()
-}
 
 test('the analysis writes nothing but the cache file, and nothing at all without a cache', t => {
   const root = repository(t, { ...cachedFiles, 'node_modules/left-pad/index.js': '' })

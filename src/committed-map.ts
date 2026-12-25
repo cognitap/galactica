@@ -8,7 +8,7 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { SCHEMA_VERSION, type Check, type Failure } from './contract.ts'
+import { SCHEMA_VERSION, usageFailure, type Check, type Failure } from './contract.ts'
 import { isRecord, isString } from './json.ts'
 import { compare, type Graph, type RepoPath } from './model.ts'
 import { missingFile, readRepositoryFile, UnsafeReadError } from './safe-read.ts'
@@ -222,18 +222,12 @@ function areaChanges(fresh: CommittedMap, committed: CommittedMap): readonly Are
   return changes
 }
 
-const usage = (message: string): Failure => ({
-  schemaVersion: SCHEMA_VERSION,
-  command: 'check',
-  error: { code: 'usage', message }
-})
-
 /** Whether the committed map matches `graph`, and which areas differ. */
 export function check(graph: Graph, read: CommittedRead | undefined): Check | Failure {
   if (read === undefined || read.status === 'absent') {
-    return usage(`no committed map at ${MAP_FILE}; run snapshot`)
+    return usageFailure('check', `no committed map at ${MAP_FILE}; run snapshot`)
   }
-  if (read.status === 'unreadable') return usage(read.message)
+  if (read.status === 'unreadable') return usageFailure('check', read.message)
   const fresh = mapOf(graph)
   return {
     schemaVersion: SCHEMA_VERSION,

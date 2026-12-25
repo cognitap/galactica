@@ -6,22 +6,7 @@ import { test, type TestContext } from 'node:test'
 import { pageSourceOf } from '../src/git-source.ts'
 import { noteOf } from '../src/page/links.js'
 import { gitEnvironment } from '../src/repository-files.ts'
-import { git, gitRepository, repository } from './temp-repository.ts'
-
-const commit = (root: string) =>
-  git(
-    root,
-    '-c',
-    'user.name=t',
-    '-c',
-    'user.email=t@example.com',
-    '-c',
-    'commit.gpgsign=false',
-    'commit',
-    '--quiet',
-    '-m',
-    'm'
-  )
+import { commit, git, gitRepository, repository } from './temp-repository.ts'
 
 function committed(t: TestContext, remote?: string) {
   const root = gitRepository(t, { 'web/src/a.ts': 'export const a = 1\n', 'b.ts': '' })

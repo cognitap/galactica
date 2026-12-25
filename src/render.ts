@@ -271,13 +271,11 @@ function renderDeps({
   ]
 }
 
-function importLine({ from, line, to, names, via, use, break: cut }: CycleImport): string {
+function importLine(entry: CycleImport): string {
   return [
-    `${from}:${line} -> ${to}`,
-    ...(via.length === 0 ? [] : [`via ${via.join(', ')}`]),
-    listOr(names, 'side effect only'),
-    use === 'load-time' ? 'used at load time' : 'used later',
-    ...(cut ? ['break here'] : [])
+    stepLine(entry),
+    entry.use === 'load-time' ? 'used at load time' : 'used later',
+    ...(entry.break ? ['break here'] : [])
   ].join('  ')
 }
 

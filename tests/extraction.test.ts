@@ -4,20 +4,13 @@ import { test } from 'node:test'
 import type { Language } from '../src/contract.ts'
 import { extract, type Extraction } from '../src/extraction.ts'
 import type { RepoPath } from '../src/model.ts'
+import { component } from './models.ts'
 
 const require = createRequire(import.meta.url)
 const vue = () => require('@vue/compiler-sfc')
 const svelte = () => require('svelte/compiler')
 const mdx = () => require('@mdx-js/mdx')
 const marko = () => require('@marko/compiler')
-
-const component = (name: string) => ({
-  name,
-  kind: 'component',
-  line: 1,
-  default: true,
-  signature: `component ${name}`
-})
 
 const read = (path: string, language: Language, lines: readonly string[], load?: () => unknown) =>
   extract(path as RepoPath, language, Buffer.from(lines.join('\n')), load)

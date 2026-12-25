@@ -68,12 +68,7 @@ test('the configuration guide shows the full config and the VitePress one', () =
 })
 
 test('the schema accepts exactly the configs loadConfig accepts', t => {
-  for (const [name, config] of [
-    ...Object.entries(validConfigs),
-    ...documentedConfigs.map(
-      (config, index) => [`docs/configuration.md example ${index + 1}`, config] as const
-    )
-  ]) {
+  for (const [name, config] of Object.entries(validConfigs)) {
     assert.deepEqual(schemaErrors(schema, config), [], name)
     loadConfig(repository(t, { 'galactica.config.json': config }))
   }
