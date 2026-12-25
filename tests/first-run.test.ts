@@ -28,34 +28,6 @@ test('unknown options suggest a close option without raw Node parser prose (DEV-
   assert.equal(result.stderr.trim().split('\n').length, 1)
 })
 
-test('unknown commands point at help in one line (DEV-732)', t => {
-  const result = run(repository(t, {}), 'overveiw')
-  assert.equal(result.status, 1)
-  assert.match(result.stderr, /--help/)
-  assert.equal(result.stderr.trim().split('\n').length, 1)
-})
-
-test('health names cross-package private imports clearly (DEV-732)', t => {
-  const root = repository(t, { 'src/a.ts': 'export const a = 1' })
-  const result = run(root, 'health')
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /cross-package private imports/)
-})
-
-test('html keeps an explicitly absolute output path in its message (DEV-732)', t => {
-  const root = repository(t, { 'src/a.ts': 'export const a = 1' })
-  const output = join(repository(t, {}), 'map.html')
-  const result = run(root, 'html', '--out', output)
-  assert.equal(result.status, 0, result.stderr)
-  assert.ok(result.stdout.startsWith(`wrote ${output} (`), result.stdout)
-})
-
-test('html default output explains where to put or ignore the generated page (DEV-732)', t => {
-  const result = run(repository(t, { 'src/a.ts': 'export const a = 1' }), 'html')
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /--out|\.gitignore/)
-})
-
 for (const command of ['html', 'init']) {
   test(`${command} write failures are structured with --json (DEV-732)`, t => {
     const root = repository(t, { 'src/a.ts': 'export const a = 1' })

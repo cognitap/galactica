@@ -65,12 +65,7 @@ function frameworkExtraction(
   load: (() => unknown) | undefined
 ): Extraction {
   const component = componentOf(path)
-  let blocks: readonly ScriptBlock[]
-  try {
-    blocks = scriptBlocksOf(language, path, text, load)
-  } catch (error) {
-    return { symbols: [component], imports: [], failure: firstLineOf(error) }
-  }
+  const blocks = scriptBlocksOf(language, path, text, load)
   const extractions = blocks.map(block => blockExtraction(path, block))
   const symbols = [component, ...extractions.flatMap(extraction => extraction.symbols)]
   return {

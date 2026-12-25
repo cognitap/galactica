@@ -128,6 +128,12 @@ export interface Failure {
   readonly committedMap?: string
 }
 
+export const usageFailure = (command: Failure['command'], message: string): Failure => ({
+  schemaVersion: SCHEMA_VERSION,
+  command,
+  error: { code: 'usage', message }
+})
+
 /** A completed HTML write. The path is absolute; bytes is the exact UTF-8 size. */
 interface HtmlWritten extends Envelope<'html'> {
   readonly path: string

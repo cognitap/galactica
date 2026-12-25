@@ -14,14 +14,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import {
-  deepestFolder,
-  differences,
-  outputsOf,
-  places,
-  rootFlag,
-  type Conditions
-} from '../tests/determinism.ts'
+import { conditionsOf, differences, outputsOf } from '../tests/determinism.ts'
 
 const { values, positionals } = parseArgs({
   options: { subjects: { type: 'string', default: '10' } },
@@ -38,9 +31,7 @@ const git = (cwd: string, ...args: string[]) =>
 
 /** A clone of `source` at `target` with the same commit and the same origin, so the page links alike. */
 function clone(source: string, target: string): void {
-  execFileSync('git', ['clone', '--quiet', '--no-hardlinks', source, target], {
-    env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' }
-  })
+  git(source, 'clone', '--quiet', '--no-hardlinks', source, target)
   git(target, 'remote', 'set-url', 'origin', git(source, 'remote', 'get-url', 'origin'))
 }
 
@@ -56,30 +47,12 @@ try {
     mkdirSync(join(b, '..'), { recursive: true })
     clone(source, a)
     clone(source, b)
-    const sub = deepestFolder(a)
-    const base: Conditions = {
-      label: 'cold, from the root',
-      cwd: a,
-      flags: [],
-      home: join(here, 'home-a'),
-      place: places.plain
-    }
-    const runs: Conditions[] = [
-      {
-        ...base,
-        label: 'warm, from the deepest folder',
-        cwd: sub,
-        flags: rootFlag(sub, a),
-        place: places.far
-      },
-      {
-        label: 'another clone at another path, no cache, from outside it',
-        cwd: here,
-        flags: ['--root', b, '--no-cache'],
-        home: join(here, 'home-b'),
-        place: places.other
-      }
-    ]
+    const { base, runs } = conditionsOf(
+      here,
+      a,
+      b,
+      'another clone at another path, no cache, from outside it'
+    )
     const started = performance.now()
     const expected = await outputsOf(base, here, subjects)
     console.log(

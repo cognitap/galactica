@@ -20,7 +20,8 @@ import {
   type Graph,
   type RepoPath
 } from './model.ts'
-import { resolveModule, type Miss, type Resolved } from './subjects.ts'
+import { failure, moduleRef } from './queries.ts'
+import { resolveModule } from './subjects.ts'
 
 /** How many chains `--all` lists. */
 export const PATH_LIMIT = 20
@@ -37,34 +38,15 @@ interface Found {
   readonly steps: readonly PathStep[]
 }
 
-function failure(miss: Miss): Failure {
-  return { schemaVersion: SCHEMA_VERSION, command: 'path', error: miss.error }
-}
-
-function onlyMember(resolved: Resolved): RepoPath | undefined {
-  for (const path of resolved.members) return path
-  return undefined
-}
-
 function namedModule(
   graph: Graph,
   text: string,
   cwd: RepoPath | undefined
 ): { readonly path: RepoPath; readonly ref: ModuleRef } | Failure {
   const resolved = resolveModule(graph, text, cwd)
-  if ('error' in resolved) return failure(resolved)
-  const path = onlyMember(resolved)
-  const ref = path === undefined ? undefined : moduleRef(graph, path)
-  if (path === undefined || ref === undefined) {
-    return failure({ error: { code: 'not-found', message: `no module named ${text}` } })
-  }
-  return { path, ref }
-}
-
-function moduleRef(graph: Graph, path: RepoPath): ModuleRef | undefined {
-  const node = graph.modules.get(path)
-  if (node === undefined) return undefined
-  return { path, package: node.package, area: node.area, kind: node.kind }
+  if ('error' in resolved) return failure('path', resolved)
+  const [path] = resolved.members
+  return { path, ref: moduleRef(graph, path) }
 }
 
 /** One edge per target module, the earliest line, targets in path order. */

@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { analyzeRepository } from '../src/analysis.ts'
 import { emptyConfig, type Model, type RepoPath } from '../src/model.ts'
 import { cliRunner } from './cli.ts'
+import { component } from './models.ts'
 import { repository, type Files } from './temp-repository.ts'
 
 const galactica = fileURLToPath(new URL('..', import.meta.url))
@@ -18,14 +19,6 @@ function cli(script: string, root: string, ...args: string[]) {
   assert.equal(status, 0, stderr)
   return stdout
 }
-
-const component = (name: string) => ({
-  name,
-  kind: 'component',
-  line: 1,
-  default: true,
-  signature: `component ${name}`
-})
 
 const targets = (model: Model, path: string) =>
   model.modules[path as RepoPath]!.edges.map(({ to }) => (to.kind === 'module' ? to.path : to))

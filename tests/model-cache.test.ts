@@ -5,7 +5,7 @@ import { test, type TestContext } from 'node:test'
 import { analyzeRepository, type Analysis } from '../src/analysis.ts'
 import { loadConfig } from '../src/config.ts'
 import { analyze } from '../src/model-cache.ts'
-import { git, gitRepository, repository, type Files } from './temp-repository.ts'
+import { commit, git, gitRepository, repository, type Files } from './temp-repository.ts'
 
 const base: Files = {
   'package.json': { name: 'app', private: true, workspaces: ['packages/*'] },
@@ -163,24 +163,10 @@ test('a package appearing in node_modules, and leaving again, is seen', async t 
   await sees(repo, ({ root }) => rmSync(join(root, 'node_modules'), { recursive: true }))
 })
 
-const commit = (root: string, message: string) =>
-  git(
-    root,
-    '-c',
-    'user.name=test',
-    '-c',
-    'user.email=test@example.com',
-    'commit',
-    '--quiet',
-    '--all',
-    '--message',
-    message
-  )
-
 test('in a git work tree, a staged rename and an unstaged deletion are seen', async t => {
   const repo = cachedRepository(t, base, gitRepository)
   git(repo.root, 'add', '.')
-  commit(repo.root, 'base')
+  commit(repo.root)
   await repo.run()
   await sees(repo, ({ root }) => git(root, 'mv', 'src/a.js', 'src/moved.js'))
   await sees(repo, ({ root }) => rmSync(join(root, 'packages/lib/src/other.ts')))
@@ -197,13 +183,13 @@ test('switching git branches with different files is seen', async t => {
   const repo = cachedRepository(t, base, gitRepository)
   git(repo.root, 'checkout', '--quiet', '-b', 'main')
   git(repo.root, 'add', '.')
-  commit(repo.root, 'main')
+  commit(repo.root)
   await repo.run()
   git(repo.root, 'checkout', '--quiet', '-b', 'feature')
   repo.write('src/feature.ts', 'export const feature = 1')
   repo.write('src/a.js', 'export const a = 2')
   git(repo.root, 'add', '.')
-  await sees(repo, ({ root }) => commit(root, 'feature'))
+  await sees(repo, ({ root }) => commit(root))
   await sees(repo, ({ root }) => git(root, 'checkout', '--quiet', 'main'))
   await sees(repo, ({ root }) => git(root, 'checkout', '--quiet', 'feature'))
 })

@@ -5,7 +5,7 @@ import { test, type TestContext } from 'node:test'
 import { cliRunner } from './cli.ts'
 import { gitlab, validConfigs } from './config-examples.ts'
 import { fixtureRepo } from './fixtures.ts'
-import { besideOutside, git, gitRepository, link, repository } from './temp-repository.ts'
+import { besideOutside, commit, git, gitRepository, link, repository } from './temp-repository.ts'
 const { run: galactica } = cliRunner()
 const plain = fixtureRepo('plain-relative')
 
@@ -55,19 +55,7 @@ function linkedRepository(t: TestContext, remote: string) {
   const root = gitRepository(t, { 'package.json': {}, 'src/a.ts': 'export const a = 1\n' })
   git(root, 'remote', 'add', 'origin', remote)
   git(root, 'add', '.')
-  git(
-    root,
-    '-c',
-    'user.name=t',
-    '-c',
-    'user.email=t@example.com',
-    '-c',
-    'commit.gpgsign=false',
-    'commit',
-    '--quiet',
-    '-m',
-    'm'
-  )
+  commit(root)
   return root
 }
 
