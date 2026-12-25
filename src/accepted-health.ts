@@ -5,13 +5,19 @@
  * The file can change in a minor version. Command output stays the contract.
  */
 
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { usageFailure, type Failure, type Health } from './contract.ts'
 import { health } from './health.ts'
-import { isRecord, isString } from './json.ts'
 import { compare, type Graph } from './model.ts'
-import { missingFile, readRepositoryFile, UnsafeReadError } from './safe-read.ts'
+import {
+  countAt,
+  objectAt,
+  onlyKeys,
+  parseRecord,
+  problem,
+  readRecord,
+  textAt,
+  type RecordRead
+} from './record-file.ts'
 
 export const HEALTH_FILE = 'galactica-health.json'
 
@@ -35,48 +41,11 @@ export interface AcceptedFile {
   readonly imports: readonly AcceptedImport[]
 }
 
-export type AcceptedRead =
-  | { readonly status: 'absent' }
-  | { readonly status: 'unreadable'; readonly message: string }
-  | { readonly status: 'ready'; readonly file: AcceptedFile }
+export type AcceptedRead = RecordRead<AcceptedFile>
 
 const fileKeys = ['version', 'cycles', 'areas', 'imports']
 const areaKeys = ['path', 'modules']
 const importKeys = ['from', 'specifier', 'names']
-
-class FileProblem extends Error {}
-
-function problem(message: string): never {
-  throw new FileProblem(message)
-}
-
-const unread = (detail: string) => `accepted findings ${HEALTH_FILE} could not be read: ${detail}`
-
-function objectAt(key: string, value: unknown): Readonly<Record<string, unknown>> {
-  if (!isRecord(value)) problem(`${key}: expected an object`)
-  return value
-}
-
-function textAt(key: string, value: unknown): string {
-  if (!isString(value) || value === '') problem(`${key}: expected a non-empty string`)
-  return value
-}
-
-function countAt(key: string, value: unknown): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
-    problem(`${key}: expected a whole number of at least 0`)
-  }
-  return value
-}
-
-function onlyKeys(
-  key: string,
-  value: Readonly<Record<string, unknown>>,
-  allowed: readonly string[]
-) {
-  const unknown = Object.keys(value).find(name => !allowed.includes(name))
-  if (unknown !== undefined) problem(`${key}: unknown key ${unknown}`)
-}
 
 function pathsAt(key: string, value: unknown): readonly string[] {
   if (!Array.isArray(value) || value.length === 0) {
@@ -138,8 +107,7 @@ function listAt<T>(
 
 /** The accepted findings `text` describes, or why it is not that file. Key order does not matter. */
 export function parseAccepted(text: string): AcceptedFile | { readonly problem: string } {
-  try {
-    const raw = JSON.parse(text) as unknown
+  return parseRecord(text, (raw): AcceptedFile => {
     const record = objectAt(HEALTH_FILE, raw)
     onlyKeys(HEALTH_FILE, record, fileKeys)
     if (record.version !== FILE_VERSION) {
@@ -161,13 +129,7 @@ export function parseAccepted(text: string): AcceptedFile | { readonly problem: 
       importKey
     )
     return { version: FILE_VERSION, cycles, areas, imports }
-  } catch (error) {
-    if (error instanceof FileProblem) return { problem: error.message }
-    if (error instanceof SyntaxError) {
-      return { problem: `invalid JSON: ${error.message.replace(/\s+/g, ' ')}` }
-    }
-    throw error
-  }
+  })
 }
 
 /** Canonical text. The same findings are the same bytes. */
@@ -250,20 +212,7 @@ export function healthReport(
   return acceptFindings(found, read.file)
 }
 
-/** The accepted findings at `root`, read with the same rules as other repository files. */
+/** The accepted findings at `root`. */
 export function readAccepted(root: string): AcceptedRead {
-  try {
-    const text = readRepositoryFile(root, join(root, HEALTH_FILE), {
-      fileExists: existsSync,
-      readFile: file => readFileSync(file, 'utf8')
-    })
-    const parsed = parseAccepted(text)
-    return 'problem' in parsed
-      ? { status: 'unreadable', message: unread(parsed.problem) }
-      : { status: 'ready', file: parsed }
-  } catch (error) {
-    if (missingFile(error)) return { status: 'absent' }
-    const detail = error instanceof UnsafeReadError ? error.reason : (error as Error).message
-    return { status: 'unreadable', message: unread(detail) }
-  }
+  return readRecord(root, HEALTH_FILE, 'accepted findings', parseAccepted)
 }

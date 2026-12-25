@@ -96,7 +96,7 @@ test('parse accepts another key order and rejects a shape it does not know', () 
 })
 
 test('check names an area whose modules or dependencies changed', () => {
-  const read = { status: 'ready' as const, map }
+  const read = { status: 'ready' as const, file: map }
   const added = graphOf(
     modelOf({
       'src/a.ts': {},

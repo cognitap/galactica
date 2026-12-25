@@ -5,6 +5,7 @@
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { median } from '../../src/health.ts'
 import { conditions } from './tasks.ts'
 
 export interface SummaryRow {
@@ -31,13 +32,6 @@ export interface SummaryRow {
 
 const mean = (values: readonly number[]) =>
   values.length === 0 ? Number.NaN : values.reduce((a, b) => a + b, 0) / values.length
-
-const median = (values: readonly number[]) => {
-  if (values.length === 0) return Number.NaN
-  const sorted = [...values].sort((a, b) => a - b)
-  const middle = sorted.length >> 1
-  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
-}
 
 const percent = (value: number) => (Number.isNaN(value) ? '' : `${Math.round(value * 100)}%`)
 const dollars = (value: number) => (Number.isNaN(value) ? '' : `$${value.toFixed(3)}`)

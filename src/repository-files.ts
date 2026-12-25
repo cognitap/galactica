@@ -7,9 +7,10 @@
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node:fs'
-import { isAbsolute, join, posix, relative, sep } from 'node:path'
+import { join, posix, relative } from 'node:path'
 import type { Inputs } from './inputs.ts'
 import { parseRepoPath, type RepoPath } from './model.ts'
+import { isWithin } from './paths.ts'
 
 /** Build output and installed packages. Skipped at any depth, even when git tracks them. */
 const skippedDirectories: ReadonlySet<string> = new Set([
@@ -149,10 +150,7 @@ const maxModuleBytes = 10_000_000
  */
 export function unreadable(root: string): (path: RepoPath) => string | undefined {
   const realRoot = realpathSync.native(root)
-  const within = (path: string) => {
-    const inside = relative(realRoot, realpathSync.native(join(root, path)))
-    return inside.split(sep)[0] !== '..' && !isAbsolute(inside)
-  }
+  const within = (path: string) => isWithin(realRoot, realpathSync.native(join(root, path)))
   // A folder can be a link too, when an index that came with an archive lists
   // files under a path the work tree links elsewhere.
   const folders = new Map<string, boolean>([['.', true]])

@@ -12,7 +12,7 @@ import { isSourceOrConfig } from './source-file.ts'
 /** The relative rule: an area this large, and this many times its package's median, is oversized. */
 export const OVERSIZED = { modules: 20, times: 5 } as const
 
-function median(values: readonly number[]): number {
+export function median(values: readonly number[]): number {
   const sorted = values.toSorted((a, b) => a - b)
   const middle = Math.floor(sorted.length / 2)
   return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
