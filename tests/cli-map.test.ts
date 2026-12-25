@@ -108,16 +108,3 @@ test('snapshot refuses a symbolic link and does not follow one out of the reposi
   assert.equal(check.status, 1)
   assert.match(check.stderr, /could not be read: links outside the repository/)
 })
-
-test('snapshot takes no argument and no flag of another command', t => {
-  const root = app(t)
-  for (const args of [
-    ['snapshot', 'src'],
-    ['snapshot', '--depth', '2'],
-    ['snapshot', '--out', 'map.json']
-  ]) {
-    const result = galactica(root, ...args)
-    assert.equal(result.status, 1, args.join(' '))
-    assert.match(result.stderr, /^galactica: /, args.join(' '))
-  }
-})

@@ -100,7 +100,7 @@ const fixedGit = {
   GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z'
 }
 
-function git(root: string, ...args: string[]): string {
+export function git(root: string, ...args: string[]): string {
   const env = { ...gitEnvironment(), ...fixedGit }
   return execFileSync('git', args, { cwd: root, env, encoding: 'utf8' }).trim()
 }

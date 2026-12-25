@@ -41,9 +41,14 @@ for (const command of ['html', 'init']) {
     assert.match(output.error.message, /symbolic link/)
     assert.equal(result.stderr, '')
   })
+}
+
+for (const command of ['html', 'init', 'snapshot', 'accept']) {
   test(`${command} argument errors also use the JSON failure envelope`, t => {
     const root = repository(t, {})
-    for (const args of [['--jsno'], ['extra'], ['--out'], ['--depth', '2']]) {
+    const cases = [['--jsno'], ['extra'], ['--out'], ['--depth', '2']]
+    if (command !== 'html') cases.push(['--out', 'x'])
+    for (const args of cases) {
       const result = run(root, command, '--json', ...args)
       assert.equal(result.status, 1, args.join(' '))
       const output = JSON.parse(result.stdout)

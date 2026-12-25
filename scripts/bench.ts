@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { parseArgs } from 'node:util'
+import { median } from '../src/health.ts'
 
 const targets = { cold: 10_000, warm: 500 } as const
 type Cache = keyof typeof targets
@@ -42,12 +43,6 @@ function node(args: readonly string[], cwd: string) {
     throw new Error(`node ${args.join(' ')} exited with ${result.status}: ${result.stderr}`)
   }
   return { ms, stdout: result.stdout }
-}
-
-const median = (values: readonly number[]) => {
-  const sorted = [...values].sort((a, b) => a - b)
-  const middle = sorted.length >> 1
-  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
 }
 
 const { values, positionals } = parseArgs({

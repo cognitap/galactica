@@ -9,25 +9,17 @@
  * node scripts/determinism.ts [--subjects 10] <repository>...
  */
 
-import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { conditionsOf, differences, outputsOf } from '../tests/determinism.ts'
+import { conditionsOf, differences, git, outputsOf } from '../tests/determinism.ts'
 
 const { values, positionals } = parseArgs({
   options: { subjects: { type: 'string', default: '10' } },
   allowPositionals: true
 })
 const subjects = Number(values.subjects)
-
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', args, {
-    cwd,
-    env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
-    encoding: 'utf8'
-  }).trim()
 
 /** A clone of `source` at `target` with the same commit and the same origin, so the page links alike. */
 function clone(source: string, target: string): void {

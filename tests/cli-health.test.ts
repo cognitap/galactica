@@ -77,16 +77,3 @@ test('accept refuses a symbolic link', t => {
   assert.equal(untouched(), true)
   assert.match(galactica(root, 'health').stderr, /could not be read: links outside the repository/)
 })
-
-test('accept takes no argument and no flag of another command', t => {
-  const root = cycle(t)
-  for (const args of [
-    ['accept', 'src'],
-    ['accept', '--depth', '2'],
-    ['accept', '--out', 'health.json']
-  ]) {
-    const result = galactica(root, ...args)
-    assert.equal(result.status, 1, args.join(' '))
-    assert.match(result.stderr, /^galactica: /, args.join(' '))
-  }
-})

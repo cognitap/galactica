@@ -76,12 +76,17 @@ export function writeHtml(input: HtmlInput, repository: Repository, cwd: string)
   }
 }
 
-/** Writes `galactica-map.json` at the repository root. */
-export function writeSnapshot(input: SnapshotInput, repository: Repository, cwd: string): Written {
-  const out = join(input.root, MAP_FILE)
-  const text = formatMap(mapOf(repository.graph))
+/** Writes a record file at the repository root and records its machine-readable result. */
+function writeRecord(
+  command: 'snapshot' | 'accept',
+  file: string,
+  text: string,
+  root: string,
+  cwd: string
+): Written {
+  const out = join(root, file)
   try {
-    writeBelow(input.root, [{ path: out, text }])
+    writeBelow(root, [{ path: out, text }])
   } catch (error) {
     if (error instanceof SymlinkRefused) return refusal(error, cwd)
     return { problem: `could not write ${relative(cwd, out)}: ${(error as Error).message}` }
@@ -92,36 +97,25 @@ export function writeSnapshot(input: SnapshotInput, repository: Repository, cwd:
     message: `wrote ${relative(cwd, out)} (${size.toLocaleString('en')} KB)`,
     output: {
       schemaVersion: SCHEMA_VERSION,
-      command: 'snapshot',
+      command,
       path: out,
       bytes: Buffer.byteLength(text)
     }
   }
 }
 
+/** Writes `galactica-map.json` at the repository root. */
+export function writeSnapshot(input: SnapshotInput, repository: Repository, cwd: string): Written {
+  const text = formatMap(mapOf(repository.graph))
+  return writeRecord('snapshot', MAP_FILE, text, input.root, cwd)
+}
+
 /** Writes `galactica-health.json` at the repository root. */
 export function writeAccept(input: AcceptInput, repository: Repository, cwd: string): Written {
-  const out = join(input.root, HEALTH_FILE)
   const text = formatAccepted(
     fileOf(health(repository.graph, repository.config.health?.areaModules))
   )
-  try {
-    writeBelow(input.root, [{ path: out, text }])
-  } catch (error) {
-    if (error instanceof SymlinkRefused) return refusal(error, cwd)
-    return { problem: `could not write ${relative(cwd, out)}: ${(error as Error).message}` }
-  }
-  const size = Math.round(Buffer.byteLength(text) / 1024)
-  return {
-    code: 0,
-    message: `wrote ${relative(cwd, out)} (${size.toLocaleString('en')} KB)`,
-    output: {
-      schemaVersion: SCHEMA_VERSION,
-      command: 'accept',
-      path: out,
-      bytes: Buffer.byteLength(text)
-    }
-  }
+  return writeRecord('accept', HEALTH_FILE, text, input.root, cwd)
 }
 
 /**

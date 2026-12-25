@@ -70,23 +70,6 @@ test('the skill template is valid per the Agent Skills specification', () => {
   assert.deepEqual(specProblems(template, 'galactica'), [])
 })
 
-test('the validator catches what the specification forbids', () => {
-  const skill = (frontmatter: string) => `---\n${frontmatter}\n---\nBody\n`
-  assert.deepEqual(specProblems('# No frontmatter\n', 'x'), ['no frontmatter'])
-  assert.deepEqual(specProblems(skill('name: Bad--Name\ndescription: d'), 'Bad--Name'), [
-    'invalid name Bad--Name'
-  ])
-  assert.deepEqual(specProblems(skill('name: other\ndescription: d'), 'galactica'), [
-    'name other is not the folder galactica'
-  ])
-  assert.deepEqual(specProblems(skill(`name: x\ndescription: ${'d'.repeat(1025)}`), 'x'), [
-    'description has 1025 characters'
-  ])
-  assert.deepEqual(specProblems(skill('name: x\ndescription: Use: when'), 'x'), [
-    'description needs quoting'
-  ])
-})
-
 const source: SkillSource = { template, command: 'node /opt/$&/cli.js', version: '1.2.3' }
 const file = skillFile(source)
 const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8')

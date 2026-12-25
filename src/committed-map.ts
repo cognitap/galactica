@@ -6,12 +6,18 @@
  * warn when the file is stale.
  */
 
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { SCHEMA_VERSION, usageFailure, type Check, type Failure } from './contract.ts'
-import { isRecord, isString } from './json.ts'
 import { compare, type Graph, type RepoPath } from './model.ts'
-import { missingFile, readRepositoryFile, UnsafeReadError } from './safe-read.ts'
+import {
+  countAt,
+  objectAt,
+  onlyKeys,
+  parseRecord,
+  problem,
+  readRecord,
+  textAt,
+  type RecordRead
+} from './record-file.ts'
 
 export const MAP_FILE = 'galactica-map.json'
 
@@ -36,48 +42,11 @@ export interface CommittedMap {
   readonly packages: readonly CommittedPackage[]
 }
 
-export type CommittedRead =
-  | { readonly status: 'absent' }
-  | { readonly status: 'unreadable'; readonly message: string }
-  | { readonly status: 'ready'; readonly map: CommittedMap }
+export type CommittedRead = RecordRead<CommittedMap>
 
 const mapKeys = ['version', 'packages']
 const packageKeys = ['name', 'dir', 'layer', 'areas']
 const areaKeys = ['path', 'layer', 'modules', 'dependsOn']
-
-class MapProblem extends Error {}
-
-function problem(message: string): never {
-  throw new MapProblem(message)
-}
-
-const unread = (detail: string) => `committed map ${MAP_FILE} could not be read: ${detail}`
-
-function objectAt(key: string, value: unknown): Readonly<Record<string, unknown>> {
-  if (!isRecord(value)) problem(`${key}: expected an object`)
-  return value
-}
-
-function textAt(key: string, value: unknown): string {
-  if (!isString(value) || value === '') problem(`${key}: expected a non-empty string`)
-  return value
-}
-
-function layerAt(key: string, value: unknown): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
-    problem(`${key}: expected a whole number of at least 0`)
-  }
-  return value
-}
-
-function onlyKeys(
-  key: string,
-  value: Readonly<Record<string, unknown>>,
-  allowed: readonly string[]
-) {
-  const unknown = Object.keys(value).find(name => !allowed.includes(name))
-  if (unknown !== undefined) problem(`${key}: unknown key ${unknown}`)
-}
 
 function stringsAt(key: string, value: unknown): readonly string[] {
   if (!Array.isArray(value)) problem(`${key}: expected an array of strings`)
@@ -90,7 +59,7 @@ function areaAt(key: string, value: unknown): CommittedArea {
   onlyKeys(key, record, areaKeys)
   return {
     path: textAt(`${key}.path`, record.path),
-    layer: layerAt(`${key}.layer`, record.layer),
+    layer: countAt(`${key}.layer`, record.layer),
     modules: stringsAt(`${key}.modules`, record.modules),
     dependsOn: stringsAt(`${key}.dependsOn`, record.dependsOn)
   }
@@ -104,7 +73,7 @@ function packageAt(key: string, value: unknown): CommittedPackage {
   return {
     name: textAt(`${key}.name`, record.name),
     dir: textAt(`${key}.dir`, record.dir),
-    layer: layerAt(`${key}.layer`, record.layer),
+    layer: countAt(`${key}.layer`, record.layer),
     areas: areas
       .map((item, index) => areaAt(`${key}.areas[${index}]`, item))
       .toSorted((a, b) => compare(a.path, b.path))
@@ -113,8 +82,7 @@ function packageAt(key: string, value: unknown): CommittedPackage {
 
 /** The map `text` describes, or why it is not one. Key order does not matter. */
 export function parseMap(text: string): CommittedMap | { readonly problem: string } {
-  try {
-    const raw = JSON.parse(text) as unknown
+  return parseRecord(text, (raw): CommittedMap => {
     const record = objectAt(MAP_FILE, raw)
     onlyKeys(MAP_FILE, record, mapKeys)
     if (record.version !== MAP_VERSION) {
@@ -130,12 +98,7 @@ export function parseMap(text: string): CommittedMap | { readonly problem: strin
     const areas = packages.flatMap(pkg => pkg.areas.map(area => area.path))
     if (new Set(areas).size !== areas.length) problem(`${MAP_FILE}: duplicate area path`)
     return { version: MAP_VERSION, packages: packages.toSorted((a, b) => compare(a.name, b.name)) }
-  } catch (error) {
-    if (error instanceof MapProblem) return { problem: error.message }
-    if (error instanceof SyntaxError)
-      return { problem: `invalid JSON: ${error.message.replace(/\s+/g, ' ')}` }
-    throw error
-  }
+  })
 }
 
 function targetsOf(graph: Graph, from: RepoPath): readonly RepoPath[] {
@@ -233,8 +196,8 @@ export function check(graph: Graph, read: CommittedRead | undefined): Check | Fa
     schemaVersion: SCHEMA_VERSION,
     command: 'check',
     path: MAP_FILE,
-    stale: formatMap(fresh) !== formatMap(read.map),
-    areas: areaChanges(fresh, read.map)
+    stale: formatMap(fresh) !== formatMap(read.file),
+    areas: areaChanges(fresh, read.file)
   }
 }
 
@@ -247,23 +210,10 @@ export function committedMapNote(
 ): string | undefined {
   if (read === undefined || read.status === 'absent') return undefined
   if (read.status === 'unreadable') return read.message
-  return formatMap(mapOf(graph)) === formatMap(read.map) ? undefined : STALE
+  return formatMap(mapOf(graph)) === formatMap(read.file) ? undefined : STALE
 }
 
-/** The committed map at `root`, read with the same rules as other repository files. */
+/** The committed map at `root`. */
 export function readCommittedMap(root: string): CommittedRead {
-  try {
-    const text = readRepositoryFile(root, join(root, MAP_FILE), {
-      fileExists: existsSync,
-      readFile: file => readFileSync(file, 'utf8')
-    })
-    const parsed = parseMap(text)
-    return 'problem' in parsed
-      ? { status: 'unreadable', message: unread(parsed.problem) }
-      : { status: 'ready', map: parsed }
-  } catch (error) {
-    if (missingFile(error)) return { status: 'absent' }
-    const detail = error instanceof UnsafeReadError ? error.reason : (error as Error).message
-    return { status: 'unreadable', message: unread(detail) }
-  }
+  return readRecord(root, MAP_FILE, 'committed map', parseMap)
 }
