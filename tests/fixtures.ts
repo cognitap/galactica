@@ -105,7 +105,7 @@ export function writeExpected(name: string, files: ExpectedFiles): string[] {
   })
 }
 
-/** How an implemented aspect reads its slice of the expected files and of the analyzer's model. */
+/** How an aspect reads its slice of the expected files and of the analyzer's model. */
 export interface Check {
   /** Asserts that the analyzer's model matches the expected files. */
   readonly compare: (files: ExpectedFiles, model: Model) => void
@@ -151,12 +151,7 @@ function moduleField(key: ModuleField): Check {
 
 export interface Aspect {
   readonly name: string
-  /** The Linear issue that implements the aspect. */
-  readonly owner: string
-  /** Absent until the owner lands. */
-  readonly check?: Check
-  /** Cases a later issue finishes, with that issue. */
-  readonly pendingIn?: Readonly<Record<string, string>>
+  readonly check: Check
   /** Whether a case's expected files state the aspect at all. */
   readonly stated: (files: ExpectedFiles) => boolean
 }
@@ -165,11 +160,10 @@ const always = () => true
 
 const pathsOf = (model: ExpectedModel) => Object.keys(model.modules) as RepoPath[]
 
-/** Each part of the expected files, with the issue that makes the analyzer produce it. */
+/** Each part of the expected files. */
 export const aspects: readonly Aspect[] = [
   {
     name: 'files',
-    owner: 'DEV-668',
     stated: always,
     check: check(
       ({ model }) => pathsOf(model),
@@ -187,7 +181,6 @@ export const aspects: readonly Aspect[] = [
   },
   {
     name: 'packages',
-    owner: 'DEV-668',
     stated: always,
     check: check(
       ({ model }) => ({ repository: model.repository, packages: model.packages }),
@@ -197,7 +190,6 @@ export const aspects: readonly Aspect[] = [
   },
   {
     name: 'kinds',
-    owner: 'DEV-668',
     stated: ({ graph }) => graph?.kinds !== undefined,
     check: check(
       ({ graph }) => graph?.kinds,
@@ -210,19 +202,16 @@ export const aspects: readonly Aspect[] = [
   },
   {
     name: 'symbols',
-    owner: 'DEV-669',
     stated: always,
     check: moduleField('symbols')
   },
   {
     name: 'edges',
-    owner: 'DEV-671',
     stated: always,
     check: moduleField('edges')
   },
   {
     name: 'areas',
-    owner: 'DEV-673',
     stated: ({ graph }) => graph?.areas !== undefined,
     check: check(
       ({ graph }) => graph?.areas,
@@ -232,7 +221,6 @@ export const aspects: readonly Aspect[] = [
   },
   {
     name: 'cycles',
-    owner: 'DEV-673',
     stated: ({ graph }) => graph?.cycles !== undefined,
     check: check(
       ({ graph }) => graph?.cycles,
@@ -241,10 +229,3 @@ export const aspects: readonly Aspect[] = [
     )
   }
 ]
-
-/** What a case does with an aspect it states: run the check, or wait for an issue. */
-export function statusOf(aspect: Aspect, name: string): Check | { readonly pending: string } {
-  const issue = aspect.pendingIn?.[name]
-  if (issue !== undefined) return { pending: issue }
-  return aspect.check ?? { pending: aspect.owner }
-}

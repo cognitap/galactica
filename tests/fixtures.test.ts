@@ -12,14 +12,7 @@ import {
   type RepoPath,
   type Target
 } from '../src/model.ts'
-import {
-  aspects,
-  fixtureCases,
-  fixtureRepo,
-  readExpected,
-  staleExpected,
-  statusOf
-} from './fixtures.ts'
+import { aspects, fixtureCases, fixtureRepo, readExpected, staleExpected } from './fixtures.ts'
 
 const cases = [
   'plain-relative',
@@ -222,15 +215,8 @@ for (const name of cases) {
 
   let model: Model | undefined
   for (const aspect of aspects.filter(aspect => aspect.stated(files))) {
-    const status = statusOf(aspect, name)
-    const title = `${name}: ${aspect.name} match the analyzer`
-    if ('pending' in status) {
-      test(title, { todo: `pending until ${status.pending}` })
-    } else {
-      test(title, () =>
-        status.compare(files, (model ??= analyzeRepository(repo, emptyConfig).model))
-      )
-    }
+    test(`${name}: ${aspect.name} match the analyzer`, () =>
+      aspect.check.compare(files, (model ??= analyzeRepository(repo, emptyConfig).model)))
   }
 }
 
@@ -246,11 +232,7 @@ test('an implemented aspect fails on any difference and updates to the analyzer 
       modules: { ...files.model.modules, [extra]: { path: extra, symbols: [], edges: [] } }
     }
   }
-  const check = statusOf(
-    aspects.find(aspect => aspect.name === 'files')!,
-    name
-  )
-  assert.ok(!('pending' in check))
+  const { check } = aspects.find(aspect => aspect.name === 'files')!
   assert.throws(() => check.compare(changed, model), /src\/extra\.ts/)
   assert.deepStrictEqual(check.update(changed, model), files)
 })

@@ -65,7 +65,7 @@ All modules are under `src/`. A new analysis command is one entry in `commandTab
 ## Commands
 
 - `pnpm check` runs format, lint, typecheck and every test. Run it before every commit.
-- `pnpm fixtures:update` rewrites the implemented aspects of `tests/fixtures/*/expected*.json`. Run it when an output change is intended, and review the diff. When an issue implements an aspect, give it a check in `tests/fixtures.ts` and remove the cases it finishes from `pendingIn`. Formatters never touch fixtures, because expected files pin line numbers.
+- `pnpm fixtures:update` rewrites the aspects of `tests/fixtures/*/expected*.json`. Run it when an output change is intended, and review the diff. Formatters never touch fixtures, because expected files pin line numbers.
 - Add each config a test uses to `tests/config-examples.ts`; `tests/config.test.ts` checks them and the examples in `docs/configuration.md` against the schema.
 
 ## Releases

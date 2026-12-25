@@ -25,7 +25,7 @@ export interface Conditions {
   readonly cwd: string
   /** Passed to every command, such as `--root` or `--no-cache`. */
   readonly flags: readonly string[]
-  /** The user's home, which holds the cache of a repository without node_modules. */
+  /** The user's home, which holds the cache. */
   readonly home: string
   readonly place: Readonly<Record<string, string>>
 }

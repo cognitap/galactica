@@ -14,7 +14,7 @@ import { cliRunner } from './cli.ts'
 import { gitRepository, repository } from './temp-repository.ts'
 
 const { node, home } = cliRunner()
-const cli = process.env.GALACTICA_TEST_CLI ?? new URL('../dist/bin.js', import.meta.url).pathname
+const cli = new URL('../dist/bin.js', import.meta.url).pathname
 
 /** Fence the bad read before a baseline process can consume unbounded /dev/zero data. */
 function probe(
