@@ -32,7 +32,6 @@ export interface Page {
   /** Runs `body` as an async function in the page and gives its result, which must be JSON. */
   run<T>(body: string): Promise<T>
   load(html: string, fragment?: string): Promise<void>
-  screenshot(path: string): Promise<void>
 }
 
 function within<T>(promise: Promise<T>, what: string, ms = patience): Promise<T> {
@@ -175,9 +174,5 @@ export async function openPage(
     await within(loaded, 'the page loading')
     await run('await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)))')
   }
-  const screenshot = async (path: string) => {
-    const { data } = await send('Page.captureScreenshot', { format: 'png' })
-    writeFileSync(path, Buffer.from(data, 'base64'))
-  }
-  return { run, load, screenshot }
+  return { run, load }
 }

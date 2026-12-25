@@ -84,7 +84,7 @@ function pathsAt(key: string, value: unknown): readonly string[] {
   }
   const items = value.map((item, index) => textAt(`${key}[${index}]`, item))
   if (new Set(items).size !== items.length) problem(`${key}: duplicate module`)
-  return items.toSorted(compare)
+  return items
 }
 
 function namesAt(key: string, value: unknown): readonly string[] {
@@ -147,26 +147,17 @@ export function parseAccepted(text: string): AcceptedFile | { readonly problem: 
     }
     const cycles = unique(
       `${HEALTH_FILE}.cycles`,
-      listAt(`${HEALTH_FILE}.cycles`, record.cycles, pathsAt).toSorted((a, b) =>
-        compare(cycleKey(a), cycleKey(b))
-      ),
+      listAt(`${HEALTH_FILE}.cycles`, record.cycles, pathsAt),
       cycleKey
     )
     const areas = unique(
       `${HEALTH_FILE}.areas`,
-      listAt(`${HEALTH_FILE}.areas`, record.areas, areaAt).toSorted((a, b) =>
-        compare(a.path, b.path)
-      ),
+      listAt(`${HEALTH_FILE}.areas`, record.areas, areaAt),
       area => area.path
     )
     const imports = unique(
       `${HEALTH_FILE}.imports`,
-      listAt(`${HEALTH_FILE}.imports`, record.imports, importAt).toSorted(
-        (a, b) =>
-          compare(a.from, b.from) ||
-          compare(a.specifier, b.specifier) ||
-          compare(importKey(a), importKey(b))
-      ),
+      listAt(`${HEALTH_FILE}.imports`, record.imports, importAt),
       importKey
     )
     return { version: FILE_VERSION, cycles, areas, imports }

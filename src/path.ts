@@ -69,8 +69,7 @@ function moduleRef(graph: Graph, path: RepoPath): ModuleRef | undefined {
 
 /** One edge per target module, the earliest line, targets in path order. */
 function outgoing(graph: Graph, from: RepoPath): readonly ModuleEdge[] {
-  const node = graph.modules.get(from)
-  if (node === undefined) return []
+  const node = graph.modules.get(from)!
   const chosen = new Map<RepoPath, ModuleEdge>()
   for (const edge of node.facts.edges) {
     if (edge.to.kind !== 'module') continue
@@ -123,7 +122,6 @@ function shortest(graph: Graph, from: RepoPath, to: RepoPath): Found | undefined
   while (head < queue.length) {
     const current = queue[head]
     head += 1
-    if (current === undefined) break
     for (const edge of outgoing(graph, current)) {
       const next = edge.to.path
       if (seen.has(next)) continue
@@ -158,7 +156,6 @@ function everyChain(
   while (head < queue.length) {
     const current = queue[head]
     head += 1
-    if (current === undefined) break
     if (current.at === to) {
       if (chains.length === PATH_LIMIT) {
         truncated = true

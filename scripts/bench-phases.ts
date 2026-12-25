@@ -47,7 +47,7 @@ const input = {
   all: false,
   cwd: model.toRepoPath(root, root)
 }
-const text = rendering.render(
+rendering.render(
   commandTable[command].run({ graph: built, config, warnings: summary.warnings }, input)
 )
 const commandDone = performance.now()
@@ -74,7 +74,6 @@ console.log(
     modules: summary.modules,
     moduleCount: built.modules.size,
     fileCount: files.repositoryFiles(root).length,
-    busiest,
-    bytes: Buffer.byteLength(text)
+    busiest
   })
 )

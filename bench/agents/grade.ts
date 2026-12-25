@@ -39,7 +39,7 @@ export interface Grade {
 const headingLine = /^[\s>*_#-]*(FILES|TESTS)[\s*_]*:[\s*_]*(.*)$/i
 const pathToken = /[\w@$.[\]()+-]+(?:\/[\w@$.[\]()+-]+)*\.[A-Za-z]+/
 
-const normalize = (token: string) => token.replace(/^\.?\//, '').replace(/:\d+(?::\d+)?$/, '')
+const normalize = (token: string) => token.replace(/^\.?\//, '')
 
 /** The paths under each heading line, taking the last line of each heading. */
 export function answerLists(text: string): Map<string, string[]> {

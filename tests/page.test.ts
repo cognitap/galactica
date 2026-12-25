@@ -597,17 +597,6 @@ for (const width of [390, 1280]) {
           state.splits.every(part => part.endsWith('/')),
           'only insert path breaks after slashes'
         )
-        if (process.env['PAGE_SCREENSHOT_DIR']) {
-          await tab.screenshot(
-            `${process.env['PAGE_SCREENSHOT_DIR']}/dev-729-${width}-${colorScheme}.png`
-          )
-          await tab.run(
-            "document.querySelector('.package').scrollIntoView(); await new Promise(resolve => requestAnimationFrame(resolve))"
-          )
-          await tab.screenshot(
-            `${process.env['PAGE_SCREENSHOT_DIR']}/dev-729-${width}-${colorScheme}-map.png`
-          )
-        }
       }
     )
   }
@@ -672,9 +661,6 @@ test(
     assert.deepEqual(state.overflowing, [])
     assert.match(state.legend, /Columns are layers, the lowest on the left/)
     assert.doesNotMatch(state.legend, /Rows are layers/)
-    if (process.env['PAGE_SCREENSHOT_DIR']) {
-      await tab.screenshot(`${process.env['PAGE_SCREENSHOT_DIR']}/dev-751-1440.png`)
-    }
   }
 )
 
@@ -726,9 +712,6 @@ for (const width of [390, 700]) {
       assert.doesNotMatch(state.legend, /Columns are layers/)
       assert.equal(state.chosen, '#module=src/layer7/NavigationMenu7.ts')
       assert.deepEqual(state.panel, ['NavigationMenu7.ts'])
-      if (process.env['PAGE_SCREENSHOT_DIR']) {
-        await tab.screenshot(`${process.env['PAGE_SCREENSHOT_DIR']}/dev-755-${width}.png`)
-      }
     }
   )
 }

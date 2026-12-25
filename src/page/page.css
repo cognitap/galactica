@@ -313,8 +313,7 @@ h1 {
   font-size: var(--text-subheading);
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-color: var(--faint);
+  border: 1px solid var(--faint);
   padding-block: 0.5rem;
   padding-inline: 0.85rem var(--search-action-width);
 }
@@ -667,7 +666,6 @@ main {
 }
 
 .package-head code {
-  margin: 0;
   color: var(--muted);
 }
 
@@ -780,7 +778,6 @@ main {
 
   .area.link-destination {
     outline: 2px solid var(--text);
-    outline-offset: 2px;
   }
 
   .area-links {
@@ -927,7 +924,6 @@ main {
 
 .signature {
   display: block;
-  margin: 0;
   font-size: var(--text-meta);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -968,8 +964,6 @@ main {
     z-index: 2;
     inset: auto 0 0;
     max-height: 45vh;
-    margin: 0;
-
     overflow-y: auto;
     background: var(--bg);
     box-shadow: 0 -8px 24px rgb(0 0 0 / 0.14);
